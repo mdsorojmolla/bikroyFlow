@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@theme { --color-brand: #115e45; --color-brand-dark: #0c4634; --color-tint: #eaf3ef; --color-ink: #1c2622; --color-soft: #55635d; --color-line: #dde4e0; --color-paper: #f7f9f8; --font-sans: system-ui, "Noto Sans Bengali", "Segoe UI", sans-serif; }
+@layer base {
+  body { @apply bg-paper text-ink antialiased; }
+  h1 { @apply text-2xl font-semibold tracking-tight sm:text-3xl; text-wrap: balance; } h2 { @apply text-lg font-semibold; } h3 { @apply font-semibold; }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+  button { cursor: pointer; } button:disabled { cursor: not-allowed; opacity: .55; }
+}
+@layer components {
+  .card { @apply rounded-xl border border-line bg-white p-4 sm:p-5; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark; }
+  .btn2 { @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-tint; }
+  .link { @apply font-medium text-brand underline underline-offset-2; }
+  .field { @apply min-h-11 rounded-lg border border-line bg-white px-3 text-base; }
+  .tbl { @apply w-full text-left text-sm; } .tbl th { @apply border-b border-line px-3 py-2 font-semibold text-soft; } .tbl td { @apply border-b border-line px-3 py-3 align-top; }
+}

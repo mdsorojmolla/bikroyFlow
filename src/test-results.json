@@ -1,0 +1,91 @@
+{
+ "checked_at": "2026-12-26T10:37:15.632Z",
+ "target": "a local copy of the production build",
+ "features": {
+  "F1": {
+   "pass": true,
+   "note": "Cotton Kurti Red M × 2, Mirpur 10, ৳1,770, with 7 highlighted parts"
+  },
+  "F2": {
+   "pass": true,
+   "note": "No order was made and a Bangla question about size was shown"
+  },
+  "F3": {
+   "pass": true,
+   "note": "Confirmed, available went from 14 to 12"
+  },
+  "F4": {
+   "pass": true,
+   "note": "Refused and named Panjabi Black L, available stayed at 2"
+  },
+  "F5": {
+   "pass": true,
+   "note": "Existing order opened, order count stayed at 25"
+  },
+  "F6": {
+   "pass": true,
+   "note": "Owner verified one payment, Sales Staff was refused on another"
+  },
+  "F7": {
+   "pass": true,
+   "note": "Packed, shipped and delivered, one stock deduction, Bangla update shown"
+  },
+  "F8": {
+   "pass": true,
+   "note": "3 findings with 11 record links"
+  },
+  "F9": {
+   "pass": true,
+   "note": "Scored 18 of 20 live, all 20 cases listed"
+  }
+ },
+ "routes": {
+  "/": true,
+  "/app": true,
+  "/app/inbox": true,
+  "/app/orders": true,
+  "/app/products": true,
+  "/app/payments": true,
+  "/app/insights": true,
+  "/app/agents": true,
+  "/features": true,
+  "/demo-user": true,
+  "/demo-admin": true,
+  "/admin": true,
+  "/data": true,
+  "/security": true,
+  "/architecture": true,
+  "/presentation": true,
+  "/pitchdeck": true,
+  "/launch": true,
+  "/audit": true,
+  "/prompt": true
+ },
+ "narrow": {
+  "/": true,
+  "/app": true,
+  "/app/inbox": true,
+  "/app/orders": true,
+  "/app/products": true,
+  "/app/payments": true,
+  "/app/insights": true,
+  "/app/agents": true,
+  "/features": true,
+  "/demo-user": true,
+  "/demo-admin": true,
+  "/admin": true,
+  "/data": true,
+  "/security": true,
+  "/architecture": true,
+  "/presentation": true,
+  "/pitchdeck": true,
+  "/launch": true,
+  "/audit": true,
+  "/prompt": true
+ },
+ "unit": {
+  "passed": 24,
+  "total": 24
+ },
+ "console_errors": 0
+}

@@ -1,0 +1,33 @@
+// Opens every route and performs every feature claim as a new visitor. Usage: node scripts/e2e.mjs URL "label"
+import { chromium } from 'playwright-core'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+const base = process.argv[2].replace(/\/$/, ''), label = process.argv[3] ?? base, shots = process.env.SHOTS
+const routes = Object.keys(JSON.parse(readFileSync('src/routes.json', 'utf8')))
+const browser = await chromium.launch({ executablePath: process.env.CHROME, args: process.env.PROXY ? [`--proxy-server=${process.env.PROXY}`] : [] })
+const out = { checked_at: new Date().toISOString(), target: label, features: {}, routes: {}, narrow: {}, unit: { passed: Number(process.env.UNIT_PASSED ?? 0), total: Number(process.env.UNIT_TOTAL ?? 0) }, console_errors: 0 }
+const errors = []
+const visitor = async (width, height) => { const c = await browser.newContext({ viewport: { width, height } }); await c.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, contentType: 'text/css', body: '' })); const p = await c.newPage(); p.setDefaultTimeout(5000); p.on('console', m => m.type() === 'error' && errors.push(`${p.url()} ${m.text()}`)); p.on('pageerror', e => errors.push(`${p.url()} ${e.message}`)); return p }
+if (shots) mkdirSync(shots, { recursive: true })
+const sweep = async (w, h, key) => { const p = await visitor(w, h); for (const r of routes) { const res = await p.goto(base + (r === '/' ? '/' : r + '/')); await p.locator('h1').first().waitFor(); const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); out[key][r] = res.status() === 200 && wide <= 0; if (!out[key][r]) console.log('ROUTE', key, r, res.status(), 'overflow', wide); if (shots) await p.screenshot({ path: `${shots}/${key}${r.replaceAll('/', '_')}.png` }) } await p.context().close() }
+const need = (c, m) => { if (!c) throw new Error(m) }
+const claims = async () => {
+  const p = await visitor(1280, 850), go = u => p.goto(base + u), click = n => p.getByRole('button', { name: n, exact: true }).click(), toast = async k => { const t = p.locator(`[data-toast=${k}]`); await t.waitFor(); return t.innerText() }
+  const orders = () => p.evaluate(() => JSON.parse(localStorage.getItem('bikroyflow-demo-v1')).state.orders.length), avail = async () => Number(await p.getByTestId('available').first().innerText())
+  let id
+  const F = {
+    F1: async () => { await go('/app/inbox/?id=MSG-01'); await click('Create draft'); const d = await p.getByTestId('draft').innerText(); id = d.match(/ORD-\d+/)[0]; need(/Cotton Kurti Red M × 2/.test(d) && /Mirpur 10/.test(d) && /1,770/.test(d), d); const n = await p.getByTestId('message').locator('mark').count(); need(n >= 5, `${n} marks`); return `Cotton Kurti Red M × 2, Mirpur 10, ৳1,770, with ${n} highlighted parts` },
+    F2: async () => { await go('/app/inbox/?id=MSG-02'); const n = await orders(); await click('Create draft'); const t = await p.getByTestId('reply').innerText(); need(t.includes('সাইজ') && await orders() === n, t); return 'No order was made and a Bangla question about size was shown' },
+    F3: async () => { await go(`/app/orders/?id=${id}`); const a = await avail(); await click('Approve'); await toast('ok'); const b = await avail(); need(b === a - 2 && /Confirmed/.test(await p.getByTestId('status').innerText()), `${a} to ${b}`); return `Confirmed, available went from ${a} to ${b}` },
+    F4: async () => { await go('/app/orders/?id=ORD-1001'); const a = await avail(); await click('Approve'); const t = await toast('error'); need(t.includes('Panjabi Black L') && await avail() === a && /Draft/.test(await p.getByTestId('status').innerText()), t); return `Refused and named Panjabi Black L, available stayed at ${a}` },
+    F5: async () => { await go('/app/inbox/?id=MSG-01'); const n = await orders(); await click('Create draft'); const t = await p.getByTestId('draft').innerText(); need(t.includes(id) && t.includes('already has an order') && await orders() === n, t); return `Existing order opened, order count stayed at ${n}` },
+    F6: async () => { await go('/app/payments/'); await p.getByTestId('PAY-1002').getByRole('button', { name: 'Verify' }).click(); await toast('ok'); need(/Verified/.test(await p.getByTestId('PAY-1002').innerText()), 'not verified'); await p.getByLabel('Acting as').selectOption('Sales Staff'); await p.getByTestId('PAY-1003').getByRole('button', { name: 'Verify' }).click(); const t = await toast('error'); need(/Permission refused/.test(t) && /Submitted/.test(await p.getByTestId('PAY-1003').innerText()), t); await p.getByLabel('Acting as').selectOption('Owner'); return 'Owner verified one payment, Sales Staff was refused on another' },
+    F7: async () => { await go('/app/orders/?id=ORD-1004'); for (const b of ['Mark packed', 'Mark shipped', 'Mark delivered']) await click(b); const t = await p.getByTestId('timeline').innerText(), m = await p.getByTestId('moves').innerText(), u = await p.getByTestId('update').innerText(); need(/Delivered/.test(t) && (m.match(/Shipped/g) ?? []).length === 1 && u.includes('পৌঁছে'), t + m + u); return 'Packed, shipped and delivered, one stock deduction, Bangla update shown' },
+    F8: async () => { await go('/app/insights/'); await click('Explain today'); await p.getByTestId('finding').first().waitFor(); const n = await p.getByTestId('finding').count(), l = await p.getByTestId('finding').getByRole('link').count(); need(n === 3 && l >= 3, `${n} ${l}`); await p.getByTestId('finding').getByRole('link').first().click(); await p.locator('h1').waitFor(); return `3 findings with ${l} record links` },
+    F9: async () => { await go('/audit/'); await click('Run AI tests'); const t = await p.getByTestId('score').innerText(); need(await p.getByTestId('score').locator('tbody tr').count() === 20, 'rows'); return `Scored ${t.match(/\d+ of 20/)[0]} live, all 20 cases listed` },
+  }
+  for (const [k, f] of Object.entries(F)) { try { out.features[k] = { pass: true, note: await f() } } catch (e) { out.features[k] = { pass: false, note: String(e.message).slice(0, 200) } } if (shots) await p.screenshot({ path: `${shots}/${k}.png` }); console.log(k, out.features[k].pass ? 'PASS' : 'FAIL', out.features[k].note) }
+}
+await Promise.all([sweep(1280, 850, 'routes'), sweep(360, 740, 'narrow'), claims()])
+out.console_errors = errors.length; errors.forEach(e => console.log('CONSOLE', e))
+await browser.close(); writeFileSync('src/test-results.json', JSON.stringify(out, null, 1))
+console.log(Object.values(out.routes).filter(Boolean).length, 'of', routes.length, 'routes;', Object.values(out.narrow).filter(Boolean).length, 'at 360 px;', errors.length, 'console errors')
